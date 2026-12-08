@@ -54,7 +54,7 @@
     const egg = eggs[index];
     return basePets.map((p,i) => ({...p,name:egg.prefix[i],mult:p.mult*egg.scale,eggTier:index}));
   }
-  const fresh = () => ({dust:0,energy:0,shards:0,lifetime:0,clicks:0,ascensions:0,world:1,generators:{},pets:[],eggTier:0,last:Date.now()});
+  const fresh = () => ({dust:0,energy:0,shards:0,lifetime:0,clicks:0,ascensions:0,world:1,generators:{},pets:[],eggTier:0,shardUpgrades:{engine:0,touch:0,resonance:0},last:Date.now()});
   let state = fresh();
   let soundOn = false;
   let toastTimer;
@@ -78,6 +78,8 @@
         }
       });
       state.eggTier = Math.max(0,Math.min(10,Math.floor(safeNumber(state.eggTier))));
+      state.shardUpgrades = {...base.shardUpgrades,...(saved.shardUpgrades||{})};
+      Object.keys(state.shardUpgrades).forEach(k => state.shardUpgrades[k] = Math.min(25,Math.floor(safeNumber(state.shardUpgrades[k]))));
       const away = Math.min(8 * 60 * 60, Math.max(0,(Date.now() - safeNumber(state.last))/1000));
       const gain = production() * away;
       state.dust += gain; state.lifetime += gain; state.last = Date.now();
@@ -89,15 +91,23 @@
     try { localStorage.setItem("cosmicEmpireIdleSave",JSON.stringify(state)); $("saveStatus").textContent = "● SAVED"; }
     catch (e) { $("saveStatus").textContent = "● SAVE UNAVAILABLE"; }
   }
+  function shardUpgradeLevel(id) { return Math.max(0,Math.floor(safeNumber(state.shardUpgrades?.[id]))); }
+  const shardUpgradeDefs = [
+    {id:"engine",name:"Stellar Engine",icon:"⚙",desc:"+15% automated production per level",base:1,growth:1.7,max:25},
+    {id:"touch",name:"Quantum Touch",icon:"✧",desc:"+20% Stardust per tap per level",base:1,growth:1.7,max:25},
+    {id:"resonance",name:"Shard Resonance",icon:"◇",desc:"+2.5% power from each Star Shard per level",base:2,growth:1.8,max:25}
+  ];
+  function shardUpgradeCost(def) { return Math.ceil(def.base * Math.pow(def.growth,shardUpgradeLevel(def.id))); }
+  function shardProductionBonus() { return 1 + state.shards * (0.1 + shardUpgradeLevel("resonance") * 0.025); }
   function petMultiplier() {
     const bonus = state.pets.reduce((sum,p) => sum + Math.max(0,(p.mult-1)*0.2),0);
     return Math.min(100,1+bonus);
   }
   function production() {
     const generators = definitions.reduce((sum,d) => sum + (state.generators[d.id]||0)*d.rate,0);
-    return generators * petMultiplier() * (1 + state.shards * 0.1);
+    return generators * petMultiplier() * shardProductionBonus() * (1 + shardUpgradeLevel("engine") * 0.15);
   }
-  function clickPower() { return (1 + state.world - 1) * petMultiplier() * (1 + state.shards * 0.1); }
+  function clickPower() { return state.world * petMultiplier() * shardProductionBonus() * (1 + shardUpgradeLevel("touch") * 0.2); }
   function generatorCost(d) { return Math.floor(d.base * Math.pow(1.16,state.generators[d.id]||0)); }
   function eggCost() { const selected = eggs[Math.max(0,Math.min(eggs.length-1,Number(state.eggTier)||0))]; return selected.cost; }
   function notify(message) {
@@ -110,6 +120,12 @@
       return '<div class="shop-item"><div class="shop-icon">'+d.icon+'</div><div class="shop-info"><b>'+d.name+' <span style="color:#9da9cf">×'+count+'</span></b><small>'+d.desc+' · +'+fmtRate(d.rate*count*petMultiplier()*(1+state.shards*0.1))+'/s owned</small></div><button class="buy-button" data-buy="'+d.id+'" '+(state.dust<cost?"disabled":"")+'>BUY<br>'+fmt(cost)+' ✧</button></div>';
     }).join("");
     $("generatorCount").textContent = definitions.reduce((n,d)=>n+(state.generators[d.id]||0),0) + " owned";
+  }
+  function renderShardUpgrades() {
+    $("shardUpgradeList").innerHTML = shardUpgradeDefs.map(def => {
+      const level = shardUpgradeLevel(def.id), cost = shardUpgradeCost(def), maxed = level >= def.max;
+      return '<div class="shop-item upgrade-item"><div class="shop-icon shard-upgrade-icon">'+def.icon+'</div><div class="shop-info"><b>'+def.name+' <span class="upgrade-level">Lv. '+level+'/'+def.max+'</span></b><small>'+def.desc+'</small></div><button class="buy-button shard-buy" data-shard-upgrade="'+def.id+'" '+(maxed||state.shards<cost?"disabled":"")+'>'+(maxed?"MAX":"BUY<br>"+fmt(cost)+" ◇")+'</button></div>';
+    }).join("");
   }
   function renderPets() {
     $("petCount").textContent = state.pets.length + " pets";
@@ -141,7 +157,7 @@
     $("rankName").textContent = rank;
     $("rankLevel").textContent = ["I","II","III","IV","V"][Math.min(4,state.ascensions)];
     $("collectButton").setAttribute("aria-label","Collect "+fmt(clickPower())+" Stardust");
-    renderGenerators(); renderPets();
+    renderGenerators(); renderPets(); renderShardUpgrades();
   }
   function addDust(amount) { if (!Number.isFinite(amount) || amount <= 0) return; state.dust += amount; state.lifetime += amount; }
   $("collectButton").addEventListener("click",() => {
@@ -154,6 +170,14 @@
     if (state.dust < cost) return;
     state.dust -= cost; state.generators[d.id] = (state.generators[d.id]||0)+1;
     notify(d.name+" added to your fleet."); render(); save();
+  });
+  $("shardUpgradeList").addEventListener("click",e => {
+    const btn = e.target.closest("[data-shard-upgrade]"); if (!btn) return;
+    const def = shardUpgradeDefs.find(x => x.id === btn.dataset.shardUpgrade); if (!def) return;
+    const level = shardUpgradeLevel(def.id), cost = shardUpgradeCost(def);
+    if (level >= def.max || state.shards < cost) return;
+    state.shards -= cost; state.shardUpgrades[def.id] = level + 1;
+    notify(def.name+" upgraded to level "+(level+1)+"!"); render(); save();
   });
   $("eggSelect").addEventListener("change",e => {
     state.eggTier = Math.max(0,Math.min(eggs.length-1,Number(e.target.value)||0));
