@@ -17,11 +17,11 @@
     {id:"portal",name:"Quantum Portal",icon:"◎",base:25000,rate:230,desc:"Pulls resources across dimensions."}
   ];
   const petTypes = [
-    {name:"Luma Sprite",emoji:"🧚",rarity:"Common",weight:52,mult:1.08},
-    {name:"Moon Cub",emoji:"🐺",rarity:"Uncommon",weight:27,mult:1.18},
-    {name:"Nebula Fox",emoji:"🦊",rarity:"Rare",weight:14,mult:1.35},
-    {name:"Solar Dragon",emoji:"🐉",rarity:"Epic",weight:6,mult:1.7},
-    {name:"Void Phoenix",emoji:"🦅",rarity:"Legendary",weight:1,mult:2.5}
+    {name:"Luma Sprite",emoji:"🧚",rarity:"Common",weight:52,mult:1.15},
+    {name:"Moon Cub",emoji:"🐺",rarity:"Uncommon",weight:27,mult:1.30},
+    {name:"Nebula Fox",emoji:"🦊",rarity:"Rare",weight:14,mult:1.60},
+    {name:"Solar Dragon",emoji:"🐉",rarity:"Epic",weight:6,mult:2.00},
+    {name:"Void Phoenix",emoji:"🦅",rarity:"Legendary",weight:1,mult:3.00}
   ];
   const fresh = () => ({dust:0,energy:0,shards:0,lifetime:0,clicks:0,ascensions:0,world:1,generators:{},pets:[],last:Date.now()});
   let state = fresh();
@@ -38,6 +38,8 @@
       ["dust","energy","shards","lifetime","clicks","ascensions","world"].forEach(k => state[k] = safeNumber(state[k]));
       definitions.forEach(d => state.generators[d.id] = Math.floor(safeNumber(state.generators[d.id])));
       state.pets = state.pets.filter(p => p && typeof p.name === "string" && Number.isFinite(p.mult)).slice(0,500);
+      const updatedMultipliers = {"Luma Sprite":1.15,"Moon Cub":1.30,"Nebula Fox":1.60,"Solar Dragon":2.00,"Void Phoenix":3.00};
+      state.pets.forEach(p => { if (updatedMultipliers[p.name]) p.mult = updatedMultipliers[p.name]; });
       const away = Math.min(8 * 60 * 60, Math.max(0,(Date.now() - safeNumber(state.last))/1000));
       const gain = production() * away;
       state.dust += gain; state.lifetime += gain; state.last = Date.now();
@@ -56,7 +58,7 @@
   }
   function clickPower() { return (1 + state.world - 1) * petMultiplier() * (1 + state.shards * 0.1); }
   function generatorCost(d) { return Math.floor(d.base * Math.pow(1.16,state.generators[d.id]||0)); }
-  function eggCost() { return Math.floor(100 * Math.pow(1.35,state.pets.length)); }
+  function eggCost() { return 100; }
   function notify(message) {
     const el = $("toast"); el.textContent = message; el.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"),2600);
