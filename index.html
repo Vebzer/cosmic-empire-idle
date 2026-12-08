@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090b1b">
+  <meta name="description" content="Build your cosmic empire, gather stardust, hatch alien pets, and ascend through the galaxy.">
+  <title>Cosmic Empire Idle</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="stars stars-a"></div><div class="stars stars-b"></div>
+  <header class="topbar">
+    <a class="brand" href="#"><span class="brand-mark">✦</span><span>COSMIC <b>EMPIRE</b><small>IDLE UNIVERSE</small></span></a>
+    <div class="top-actions"><span class="save-status" id="saveStatus">● AUTO-SAVE ON</span><button class="icon-button" id="soundButton" aria-label="Toggle sound">♫</button></div>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div><p class="eyebrow">SECTOR 01 · THE OUTER REACH</p><h1>Build your <span>empire.</span></h1><p class="subheading">Turn a forgotten outpost into the greatest power in the universe.</p></div>
+      <div class="rank-card"><span class="rank-icon">♜</span><div><small>EMPIRE RANK</small><strong id="rankName">Space Rookie</strong></div><span class="rank-level" id="rankLevel">I</span></div>
+    </section>
+    <section class="resource-grid">
+      <article class="resource-card main-resource"><div class="resource-icon">✧</div><div><small>STARDUST</small><strong id="stardust">0</strong><span id="rate">+0 / sec</span></div></article>
+      <article class="resource-card"><div class="resource-icon energy">ϟ</div><div><small>ENERGY</small><strong id="energy">0</strong><span>Stored power</span></div></article>
+      <article class="resource-card"><div class="resource-icon crystal">◇</div><div><small>STAR SHARDS</small><strong id="shards">0</strong><span>Ascension currency</span></div></article>
+    </section>
+    <section class="game-layout">
+      <div class="left-column">
+        <article class="panel planet-panel">
+          <div class="panel-heading"><div><p class="eyebrow">YOUR HOME WORLD</p><h2>Nova Prime</h2></div><span class="live-pill">● ONLINE</span></div>
+          <div class="planet-scene"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="planet"><div class="planet-glow"></div><span>✦</span></div><div class="moon"></div><div class="scene-label">TAP TO COLLECT</div></div>
+          <button class="collect-button" id="collectButton"><span>✧</span> COLLECT STARDUST <small>+<b id="clickPower">1</b> per tap</small></button>
+          <div class="world-footer"><span>WORLD LEVEL <b id="worldLevel">1</b></span><span>PRODUCTION <b id="worldRate">0/s</b></span></div>
+        </article>
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">AUTOMATED PRODUCTION</p><h2>Build your fleet</h2></div><span class="count-tag" id="generatorCount">0 owned</span></div>
+          <div id="generatorList" class="item-list"></div>
+        </article>
+      </div>
+      <div class="right-column">
+        <article class="panel">
+          <div class="panel-heading"><div><p class="eyebrow">ALIEN COMPANIONS</p><h2>Pet lab</h2></div><span class="count-tag" id="petCount">0 pets</span></div>
+          <p class="panel-copy">Discover strange lifeforms. Each companion boosts your stardust production.</p>
+          <div class="egg-display"><div class="egg">🥚<span>✦</span></div><div><b>Cosmic Egg</b><small>Common to Legendary</small><strong>Cost: <span id="eggCost">100</span> Stardust</strong></div></div>
+          <button class="primary-button full" id="hatchButton">HATCH AN EGG</button>
+          <div id="hatchResult" class="hatch-result" aria-live="polite">Your next companion is waiting…</div>
+          <div class="pet-collection" id="petCollection"><div class="empty-state">No companions yet. Hatch your first egg!</div></div>
+        </article>
+        <article class="panel upgrade-panel">
+          <div class="panel-heading"><div><p class="eyebrow">PERMANENT PROGRESS</p><h2>Ascension</h2></div><span class="shard-symbol">◇</span></div>
+          <p class="panel-copy">Reset your outpost and fleet to earn Star Shards. Shards permanently increase all future production.</p>
+          <div class="ascend-info"><span>SHARDS EARNED</span><b id="shardsPreview">0</b></div>
+          <button class="ascend-button full" id="ascendButton" disabled>ASCEND <span>↗</span></button>
+          <small class="muted">Requires at least 10,000 lifetime Stardust.</small>
+        </article>
+      </div>
+    </section>
+    <section class="panel stats-panel"><div><p class="eyebrow">EMPIRE RECORD</p><h2>Your journey</h2></div><div class="stats-grid"><div><small>LIFETIME STARDUST</small><b id="lifetime">0</b></div><div><small>TOTAL CLICKS</small><b id="clicks">0</b></div><div><small>ASCENSIONS</small><b id="ascensions">0</b></div><div><small>PRODUCTION BONUS</small><b id="bonus">x1.00</b></div></div></section>
+    <footer><span>✦ COSMIC EMPIRE IDLE</span><span>Progress saves automatically on this device.</span><button id="resetButton" class="text-button">Reset game</button></footer>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="game.js"></script>
+</body>
+</html>
