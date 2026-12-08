@@ -4,8 +4,22 @@
   const fmt = n => {
     if (!Number.isFinite(n)) return "∞";
     if (n < 1000) return Math.floor(n).toLocaleString();
-    const units = ["K","M","B","T","Qa","Qi"];
-    let i = -1; while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    const units = [
+      "K","M","B","T","Qa","Qi","Sx","Sp","Oc","No",
+      "Dc","Ud","Dd","Td","Qad","Qid","Sxd","Spd","Ocd","Nod",
+      "Vg","Uvg","Dvg","Tvg","Qavg","Qivg","Sxvg","Spvg","Ocvg","Novg",
+      "Tg","Utg","Dtg","Ttg","Qatg","Qitg","Sxtg","Sptg","Octg","Notg",
+      "Qag","Uqag","Dqag","Tqag","Qaqag","Qiqag","Sxqag","Spqag","Ocqag","Noqag",
+      "Qig","Uqig","Dqig","Tqig","Qaqig","Qiqig","Sxqig","Spqig","Ocqig","Noqig",
+      "Sxg","Usxg","Dsxg","Tsxg","Qasxg","Qisxg","Sxsxg","Spsxg","Ocsxg","Nosxg",
+      "Spg","Uspg","Dspg","Tspg","Qaspg","Qispg","Sxspg","Spspg","Ocspg","Nospg",
+      "Ocg","Uocg","Docg","Tocg","Qaocg","Qiocg","Sxocg","Spocg","Ococg","Noocg",
+      "Nog","Unog","Dnog","Tnog","Qanog","Qinog","Sxnog","Spnog","Ocnog","Nonog",
+      "Cent"
+    ];
+    let i = -1;
+    while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    if (n >= 1000) return n.toExponential(2);
     return n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0) + units[i];
   };
   const fmtRate = n => n < 1000 ? Number(n.toFixed(n < 10 ? 2 : 1)).toString() : fmt(n);
