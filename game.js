@@ -1,0 +1,143 @@
+(() => {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const fmt = n => {
+    if (!Number.isFinite(n)) return "∞";
+    if (n < 1000) return Math.floor(n).toLocaleString();
+    const units = ["K","M","B","T","Qa","Qi"];
+    let i = -1; while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
+    return n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0) + units[i];
+  };
+  const definitions = [
+    {id:"drone",name:"Mining Drone",icon:"⌁",base:15,rate:0.2,desc:"A tiny automated miner."},
+    {id:"probe",name:"Survey Probe",icon:"⌖",base:100,rate:1.5,desc:"Scans nearby asteroid fields."},
+    {id:"ship",name:"Starship Miner",icon:"✧",base:650,rate:8,desc:"Harvests entire asteroid belts."},
+    {id:"station",name:"Orbital Station",icon:"⌬",base:4000,rate:42,desc:"A permanent mining operation."},
+    {id:"portal",name:"Quantum Portal",icon:"◎",base:25000,rate:230,desc:"Pulls resources across dimensions."}
+  ];
+  const petTypes = [
+    {name:"Luma Sprite",emoji:"🧚",rarity:"Common",weight:52,mult:1.08},
+    {name:"Moon Cub",emoji:"🐺",rarity:"Uncommon",weight:27,mult:1.18},
+    {name:"Nebula Fox",emoji:"🦊",rarity:"Rare",weight:14,mult:1.35},
+    {name:"Solar Dragon",emoji:"🐉",rarity:"Epic",weight:6,mult:1.7},
+    {name:"Void Phoenix",emoji:"🦅",rarity:"Legendary",weight:1,mult:2.5}
+  ];
+  const fresh = () => ({dust:0,energy:0,shards:0,lifetime:0,clicks:0,ascensions:0,world:1,generators:{},pets:[],last:Date.now()});
+  let state = fresh();
+  let soundOn = false;
+  let toastTimer;
+  const safeNumber = n => Number.isFinite(Number(n)) && Number(n) >= 0 ? Number(n) : 0;
+  function load() {
+    try {
+      const raw = localStorage.getItem("cosmicEmpireIdleSave");
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      const base = fresh();
+      state = {...base,...saved,generators:{...base.generators,...(saved.generators||{})},pets:Array.isArray(saved.pets)?saved.pets:[]};
+      ["dust","energy","shards","lifetime","clicks","ascensions","world"].forEach(k => state[k] = safeNumber(state[k]));
+      definitions.forEach(d => state.generators[d.id] = Math.floor(safeNumber(state.generators[d.id])));
+      state.pets = state.pets.filter(p => p && typeof p.name === "string" && Number.isFinite(p.mult)).slice(0,500);
+      const away = Math.min(8 * 60 * 60, Math.max(0,(Date.now() - safeNumber(state.last))/1000));
+      const gain = production() * away;
+      state.dust += gain; state.lifetime += gain; state.last = Date.now();
+      if (gain > 1) notify("Welcome back! Your empire collected " + fmt(gain) + " Stardust while you were away.");
+    } catch (e) { state = fresh(); }
+  }
+  function save() {
+    state.last = Date.now();
+    try { localStorage.setItem("cosmicEmpireIdleSave",JSON.stringify(state)); $("saveStatus").textContent = "● SAVED"; }
+    catch (e) { $("saveStatus").textContent = "● SAVE UNAVAILABLE"; }
+  }
+  function petMultiplier() { return state.pets.reduce((m,p) => m * p.mult,1); }
+  function production() {
+    const generators = definitions.reduce((sum,d) => sum + (state.generators[d.id]||0)*d.rate,0);
+    return generators * petMultiplier() * (1 + state.shards * 0.1);
+  }
+  function clickPower() { return (1 + state.world - 1) * petMultiplier() * (1 + state.shards * 0.1); }
+  function generatorCost(d) { return Math.floor(d.base * Math.pow(1.16,state.generators[d.id]||0)); }
+  function eggCost() { return Math.floor(100 * Math.pow(1.35,state.pets.length)); }
+  function notify(message) {
+    const el = $("toast"); el.textContent = message; el.classList.add("show");
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"),2600);
+  }
+  function renderGenerators() {
+    $("generatorList").innerHTML = definitions.map(d => {
+      const count = state.generators[d.id]||0, cost = generatorCost(d);
+      return '<div class="shop-item"><div class="shop-icon">'+d.icon+'</div><div class="shop-info"><b>'+d.name+' <span style="color:#9da9cf">×'+count+'</span></b><small>'+d.desc+' · +'+fmt(d.rate*count*petMultiplier())+'/s owned</small></div><button class="buy-button" data-buy="'+d.id+'" '+(state.dust<cost?"disabled":"")+'>BUY<br>'+fmt(cost)+' ✧</button></div>';
+    }).join("");
+    $("generatorCount").textContent = definitions.reduce((n,d)=>n+(state.generators[d.id]||0),0) + " owned";
+  }
+  function renderPets() {
+    $("petCount").textContent = state.pets.length + " pets";
+    if (!state.pets.length) { $("petCollection").innerHTML = '<div class="empty-state">No companions yet. Hatch your first egg!</div>'; return; }
+    $("petCollection").innerHTML = state.pets.slice(-8).reverse().map(p => '<div class="pet-card"><span class="pet-emoji">'+p.emoji+'</span><div><b>'+p.name+'</b><small>'+p.rarity+' · ×'+p.mult.toFixed(2)+'</small></div></div>').join("");
+  }
+  function render() {
+    $("stardust").textContent = fmt(state.dust);
+    $("energy").textContent = fmt(state.energy);
+    $("shards").textContent = fmt(state.shards);
+    $("rate").textContent = "+"+fmt(production())+" / sec";
+    $("worldRate").textContent = fmt(production())+"/s";
+    $("clickPower").textContent = fmt(clickPower());
+    $("worldLevel").textContent = state.world;
+    $("lifetime").textContent = fmt(state.lifetime);
+    $("clicks").textContent = fmt(state.clicks);
+    $("ascensions").textContent = fmt(state.ascensions);
+    $("bonus").textContent = "x"+(petMultiplier()*(1+state.shards*0.1)).toFixed(2);
+    $("eggCost").textContent = fmt(eggCost());
+    const possible = Math.floor(Math.sqrt(state.lifetime/10000));
+    $("shardsPreview").textContent = fmt(possible);
+    $("ascendButton").disabled = possible < 1;
+    const rank = state.ascensions >= 10 ? "Galactic Overlord" : state.ascensions >= 5 ? "Nebula Sovereign" : state.ascensions >= 1 ? "Star Commander" : state.lifetime >= 10000 ? "Planetary Pioneer" : "Space Rookie";
+    $("rankName").textContent = rank;
+    $("rankLevel").textContent = ["I","II","III","IV","V"][Math.min(4,state.ascensions)];
+    $("collectButton").setAttribute("aria-label","Collect "+fmt(clickPower())+" Stardust");
+    renderGenerators(); renderPets();
+  }
+  function addDust(amount) { if (!Number.isFinite(amount) || amount <= 0) return; state.dust += amount; state.lifetime += amount; }
+  $("collectButton").addEventListener("click",() => {
+    const gain = clickPower(); addDust(gain); state.clicks++; state.energy += 1; render();
+  });
+  $("generatorList").addEventListener("click",e => {
+    const btn = e.target.closest("[data-buy]"); if (!btn) return;
+    const d = definitions.find(x => x.id === btn.dataset.buy); if (!d) return;
+    const cost = generatorCost(d);
+    if (state.dust < cost) return;
+    state.dust -= cost; state.generators[d.id] = (state.generators[d.id]||0)+1;
+    notify(d.name+" added to your fleet."); render(); save();
+  });
+  $("hatchButton").addEventListener("click",() => {
+    const cost = eggCost(); if (state.dust < cost) { notify("Not enough Stardust for an egg."); return; }
+    state.dust -= cost;
+    let roll = Math.random()*100, pet = petTypes[0];
+    for (const p of petTypes) { roll -= p.weight; if (roll <= 0) { pet = p; break; } }
+    const companion = {...pet};
+    state.pets.push(companion);
+    $("hatchResult").textContent = "✨ "+pet.rarity+" discovery: "+pet.name+" · Production ×"+pet.mult.toFixed(2);
+    notify("You discovered "+pet.name+"!"); render(); save();
+  });
+  $("ascendButton").addEventListener("click",() => {
+    const earned = Math.floor(Math.sqrt(state.lifetime/10000));
+    if (earned < 1) return;
+    if (!confirm("Ascend for "+earned+" Star Shards? Stardust, Energy, generators and world level reset. Your pets and Star Shards stay.")) return;
+    state.shards += earned; state.ascensions++; state.dust = 0; state.energy = 0; state.world = 1;
+    state.generators = {}; $("hatchResult").textContent = "Your empire has ascended. Your companions remain with you.";
+    notify("Ascension complete! +"+earned+" Star Shards."); render(); save();
+  });
+  $("resetButton").addEventListener("click",() => {
+    if (!confirm("Permanently erase this game's saved progress on this device?")) return;
+    state = fresh(); localStorage.removeItem("cosmicEmpireIdleSave"); $("hatchResult").textContent = "Your next companion is waiting…"; render(); save(); notify("Your empire has been reset.");
+  });
+  $("soundButton").addEventListener("click",() => {
+    soundOn = !soundOn; $("soundButton").textContent = soundOn ? "♪" : "♫"; notify(soundOn ? "Sound effects enabled soon." : "Sound effects off.");
+  });
+  load(); render();
+  let last = Date.now();
+  setInterval(() => {
+    const now = Date.now(), elapsed = Math.min(2,(now-last)/1000); last = now;
+    const gain = production()*elapsed; addDust(gain); state.energy += gain*0.05;
+    render();
+  },500);
+  setInterval(save,5000);
+  window.addEventListener("beforeunload",save);
+})();
