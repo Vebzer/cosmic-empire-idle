@@ -8,6 +8,7 @@
     let i = -1; while (n >= 1000 && i < units.length - 1) { n /= 1000; i++; }
     return n.toFixed(n < 10 ? 2 : n < 100 ? 1 : 0) + units[i];
   };
+  const fmtRate = n => n < 1000 ? Number(n.toFixed(n < 10 ? 2 : 1)).toString() : fmt(n);
   const definitions = [
     {id:"drone",name:"Mining Drone",icon:"⌁",base:15,rate:0.2,desc:"A tiny automated miner."},
     {id:"probe",name:"Survey Probe",icon:"⌖",base:100,rate:1.5,desc:"Scans nearby asteroid fields."},
@@ -63,7 +64,7 @@
   function renderGenerators() {
     $("generatorList").innerHTML = definitions.map(d => {
       const count = state.generators[d.id]||0, cost = generatorCost(d);
-      return '<div class="shop-item"><div class="shop-icon">'+d.icon+'</div><div class="shop-info"><b>'+d.name+' <span style="color:#9da9cf">×'+count+'</span></b><small>'+d.desc+' · +'+fmt(d.rate*count*petMultiplier())+'/s owned</small></div><button class="buy-button" data-buy="'+d.id+'" '+(state.dust<cost?"disabled":"")+'>BUY<br>'+fmt(cost)+' ✧</button></div>';
+      return '<div class="shop-item"><div class="shop-icon">'+d.icon+'</div><div class="shop-info"><b>'+d.name+' <span style="color:#9da9cf">×'+count+'</span></b><small>'+d.desc+' · +'+fmtRate(d.rate*count*petMultiplier()*(1+state.shards*0.1))+'/s owned</small></div><button class="buy-button" data-buy="'+d.id+'" '+(state.dust<cost?"disabled":"")+'>BUY<br>'+fmt(cost)+' ✧</button></div>';
     }).join("");
     $("generatorCount").textContent = definitions.reduce((n,d)=>n+(state.generators[d.id]||0),0) + " owned";
   }
@@ -76,8 +77,8 @@
     $("stardust").textContent = fmt(state.dust);
     $("energy").textContent = fmt(state.energy);
     $("shards").textContent = fmt(state.shards);
-    $("rate").textContent = "+"+fmt(production())+" / sec";
-    $("worldRate").textContent = fmt(production())+"/s";
+    $("rate").textContent = "+"+fmtRate(production())+" / sec";
+    $("worldRate").textContent = fmtRate(production())+"/s";
     $("clickPower").textContent = fmt(clickPower());
     $("worldLevel").textContent = state.world;
     $("lifetime").textContent = fmt(state.lifetime);
