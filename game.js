@@ -25,20 +25,20 @@
   ];
   const eggs = [
     {name:"Cosmic Egg",icon:"🥚",cost:100,scale:1,prefix:["Luma Sprite","Moon Cub","Nebula Fox","Solar Dragon","Void Phoenix"]},
-    {name:"Lunar Egg",icon:"🌙",cost:1000,scale:2,prefix:["Moon Wisp","Lunar Wolf","Eclipse Fox","Tide Dragon","Night Phoenix"]},
-    {name:"Solar Egg",icon:"☀️",cost:10000,scale:4,prefix:["Sun Mote","Flare Cub","Corona Stalker","Solaris Drake","Supernova Phoenix"]},
-    {name:"Nebula Egg",icon:"🌌",cost:100000,scale:8,prefix:["Dust Sprite","Cloud Lynx","Prism Fox","Nebula Wyrm","Stellar Seraph"]},
-    {name:"Galaxy Egg",icon:"🌀",cost:1000000,scale:16,prefix:["Cometling","Orbit Bear","Quasar Fox","Galaxy Titan","Astral Emperor"]},
-    {name:"Quantum Egg",icon:"💠",cost:10000000,scale:32,prefix:["Qubit Fairy","Phase Hound","Entangle Fox","Quantum Dragon","Singularity Bird"]},
-    {name:"Celestial Egg",icon:"🌟",cost:100000000,scale:64,prefix:["Starlet","Aether Stag","Heavenly Fox","Celestial Drake","Archangel"]},
-    {name:"Eternal Egg",icon:"🔮",cost:1000000000,scale:128,prefix:["Timeless Sprite","Everwolf","Chrono Fox","Eon Dragon","Eternity Phoenix"]},
-    {name:"Void Egg",icon:"🕳️",cost:10000000000,scale:256,prefix:["Dark Matterling","Abyss Hound","Rift Fox","Void Leviathan","Oblivion King"]},
-    {name:"Infinity Egg",icon:"♾️",cost:100000000000,scale:512,prefix:["Infinite Spark","Endless Guardian","Infinity Fox","Omnistar Dragon","Eternal Infinity"]},
-    {name:"Omega Egg",icon:"👑",cost:1000000000000,scale:1024,prefix:["Omega Wisp","Omega Behemoth","Omega Kitsune","Omega World-Eater","Omega Overlord"]}
+    {name:"Lunar Egg",icon:"🌙",cost:1000,scale:1.35,prefix:["Moon Wisp","Lunar Wolf","Eclipse Fox","Tide Dragon","Night Phoenix"]},
+    {name:"Solar Egg",icon:"☀️",cost:10000,scale:1.8,prefix:["Sun Mote","Flare Cub","Corona Stalker","Solaris Drake","Supernova Phoenix"]},
+    {name:"Nebula Egg",icon:"🌌",cost:100000,scale:2.4,prefix:["Dust Sprite","Cloud Lynx","Prism Fox","Nebula Wyrm","Stellar Seraph"]},
+    {name:"Galaxy Egg",icon:"🌀",cost:1000000,scale:3.2,prefix:["Cometling","Orbit Bear","Quasar Fox","Galaxy Titan","Astral Emperor"]},
+    {name:"Quantum Egg",icon:"💠",cost:10000000,scale:4.2,prefix:["Qubit Fairy","Phase Hound","Entangle Fox","Quantum Dragon","Singularity Bird"]},
+    {name:"Celestial Egg",icon:"🌟",cost:100000000,scale:5.5,prefix:["Starlet","Aether Stag","Heavenly Fox","Celestial Drake","Archangel"]},
+    {name:"Eternal Egg",icon:"🔮",cost:1000000000,scale:7.2,prefix:["Timeless Sprite","Everwolf","Chrono Fox","Eon Dragon","Eternity Phoenix"]},
+    {name:"Void Egg",icon:"🕳️",cost:10000000000,scale:9.5,prefix:["Dark Matterling","Abyss Hound","Rift Fox","Void Leviathan","Oblivion King"]},
+    {name:"Infinity Egg",icon:"♾️",cost:100000000000,scale:12.5,prefix:["Infinite Spark","Endless Guardian","Infinity Fox","Omnistar Dragon","Eternal Infinity"]},
+    {name:"Omega Egg",icon:"👑",cost:1000000000000,scale:16,prefix:["Omega Wisp","Omega Behemoth","Omega Kitsune","Omega World-Eater","Omega Overlord"]}
   ];
   function petsForEgg(index) {
     const egg = eggs[index];
-    return basePets.map((p,i) => ({...p,name:egg.prefix[i],mult:p.mult*egg.scale}));
+    return basePets.map((p,i) => ({...p,name:egg.prefix[i],mult:p.mult*egg.scale,eggTier:index}));
   }
   const fresh = () => ({dust:0,energy:0,shards:0,lifetime:0,clicks:0,ascensions:0,world:1,generators:{},pets:[],eggTier:0,last:Date.now()});
   let state = fresh();
@@ -55,8 +55,14 @@
       ["dust","energy","shards","lifetime","clicks","ascensions","world"].forEach(k => state[k] = safeNumber(state[k]));
       definitions.forEach(d => state.generators[d.id] = Math.floor(safeNumber(state.generators[d.id])));
       state.pets = state.pets.filter(p => p && typeof p.name === "string" && Number.isFinite(p.mult)).slice(0,500);
-      const updatedMultipliers = {"Luma Sprite":1.15,"Moon Cub":1.30,"Nebula Fox":1.60,"Solar Dragon":2.00,"Void Phoenix":3.00};
-      state.pets.forEach(p => { if (updatedMultipliers[p.name]) p.mult = updatedMultipliers[p.name]; });
+      state.pets.forEach(p => {
+        const tier = eggs.findIndex(egg => egg.prefix.includes(p.name));
+        if (tier >= 0) {
+          const rarityIndex = eggs[tier].prefix.indexOf(p.name);
+          p.mult = basePets[rarityIndex].mult * eggs[tier].scale;
+          p.eggTier = tier;
+        }
+      });
       state.eggTier = Math.max(0,Math.min(10,Math.floor(safeNumber(state.eggTier))));
       const away = Math.min(8 * 60 * 60, Math.max(0,(Date.now() - safeNumber(state.last))/1000));
       const gain = production() * away;
@@ -69,7 +75,10 @@
     try { localStorage.setItem("cosmicEmpireIdleSave",JSON.stringify(state)); $("saveStatus").textContent = "● SAVED"; }
     catch (e) { $("saveStatus").textContent = "● SAVE UNAVAILABLE"; }
   }
-  function petMultiplier() { return state.pets.reduce((m,p) => m * p.mult,1); }
+  function petMultiplier() {
+    const bonus = state.pets.reduce((sum,p) => sum + Math.max(0,(p.mult-1)*0.2),0);
+    return Math.min(100,1+bonus);
+  }
   function production() {
     const generators = definitions.reduce((sum,d) => sum + (state.generators[d.id]||0)*d.rate,0);
     return generators * petMultiplier() * (1 + state.shards * 0.1);
