@@ -117,7 +117,7 @@
   function renderGenerators() {
     $("generatorList").innerHTML = definitions.map(d => {
       const count = state.generators[d.id]||0, cost = generatorCost(d);
-      return '<div class="shop-item"><div class="shop-icon">'+d.icon+'</div><div class="shop-info"><b>'+d.name+' <span style="color:#9da9cf">×'+count+'</span></b><small>'+d.desc+' · +'+fmtRate(d.rate*count*petMultiplier()*(1+state.shards*0.1))+'/s owned</small></div><button class="buy-button" data-buy="'+d.id+'" '+(state.dust<cost?"disabled":"")+'>BUY<br>'+fmt(cost)+' ✧</button></div>';
+      return '<div class="shop-item"><div class="shop-icon">'+d.icon+'</div><div class="shop-info"><b>'+d.name+' <span style="color:#9da9cf">×'+count+'</span></b><small>'+d.desc+' · +'+fmtRate(d.rate*count*petMultiplier()*shardProductionBonus()*(1+shardUpgradeLevel("engine")*0.15))+'/s owned</small></div><button class="buy-button" data-buy="'+d.id+'" '+(state.dust<cost?"disabled":"")+'>BUY<br>'+fmt(cost)+' ✧</button></div>';
     }).join("");
     $("generatorCount").textContent = definitions.reduce((n,d)=>n+(state.generators[d.id]||0),0) + " owned";
   }
