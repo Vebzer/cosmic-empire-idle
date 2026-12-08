@@ -76,7 +76,7 @@
   }
   function clickPower() { return (1 + state.world - 1) * petMultiplier() * (1 + state.shards * 0.1); }
   function generatorCost(d) { return Math.floor(d.base * Math.pow(1.16,state.generators[d.id]||0)); }
-  function eggCost() { return eggs[state.eggTier||0].cost; }
+  function eggCost() { const selected = eggs[Math.max(0,Math.min(eggs.length-1,Number(state.eggTier)||0))]; return selected.cost; }
   function notify(message) {
     const el = $("toast"); el.textContent = message; el.classList.add("show");
     clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"),2600);
